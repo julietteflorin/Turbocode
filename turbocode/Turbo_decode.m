@@ -1,10 +1,9 @@
 function final_output = Turbo_decode(concatenated_output, iteration, SNR_dB)
     b = concatenated_output;
-    N = numel(b);
     SNR = 10^(SNR_dB/10);
-    sigma2 = 1 / (2 * SNR*3);  % for BPSK, Eb/N0 = SNR
+    sigma2 = 1 / (2 * SNR);  % for BPSK, Eb/N0 = SNR
     
-    outputchannel = 1 - 2 * b + sqrt(sigma2) * randn(1, N);
+    outputchannel = channel(b, SNR_dB);
     
     % Extract the systematic bits and the parity bits
     b_sys = outputchannel(1:3:end);
@@ -23,7 +22,7 @@ function final_output = Turbo_decode(concatenated_output, iteration, SNR_dB)
     %Interleave the first message
     %w_sys = ceil(log2(length_sys));
     num = length(b_sys);
-    k= num/2 - 1;
+    k= num - 1;
     h=ceil((num-1)/2);
     b_sys_interleaved = algintrlv(b_sys,num,'takeshita-costello',k,h);  %BGI(b_sys,w_sys);
     
@@ -42,8 +41,7 @@ function final_output = Turbo_decode(concatenated_output, iteration, SNR_dB)
     
     
     final_output = algdeintrlv(test,num,'takeshita-costello',k,h); % BGIInverse(test, w_sys);
-end
-    % % Display results
+% % Display results
 % disp('Original:');
 % disp(LLR_part1);
 % disp('Decoded:');

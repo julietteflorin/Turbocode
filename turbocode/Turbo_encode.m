@@ -17,11 +17,10 @@ function [encodedtext, b] = Turbo_encode(input)
     
     second_coded = rsc_encoder(newb);
     %we now need to concatinate the two code 
-    len = numel(b);
+    len = length(b);
     
     encodedtext = [];
     % Concatenate according to pattern: 2 from first, then 1 from second
     for i = 1:len
         encodedtext = [encodedtext, b(i), first_coded(i), second_coded(i)];
     end
-end

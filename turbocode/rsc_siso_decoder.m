@@ -25,8 +25,8 @@ function [logFIM, u_hat] = rsc_siso_decoder(rx_sys, rx_par, sigma2, L_int)
     
         % Convert prior LLR to probabilities
         L = L_int(t);
-        p0 = 1 / (1 + exp(-L));
-        p1 = 1-p0;
+        p0 = exp(L/2) / (exp(L/2) + exp(-L/2));
+        p1 = exp(-L/2) / (exp(L/2) + exp(-L/2));
         p_d = [p1, p0];
 
         for s = 0:S_num-1

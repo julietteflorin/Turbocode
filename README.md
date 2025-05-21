@@ -1,19 +1,34 @@
+---
+
+title: "Turbo code"
+author: "Juliette Florin"
+date: "feb-june 2025"
+output: html\_document
+----------------------
+
 # Turbocode
 
-The goal is to create an Encoder and Decoder of Turbocodes with a parallel implementation.
+The goal is to create a Turbo Code encoder and decoder with a parallel implementation, simulate transmission over an AWGN channel using BPSK modulation.
 
 ## Roadmap
-- Encoder and Decoder for a given RSCC
-- Interleaver encoder 
-- Genral sceme of a Turbocode encoder
-- Decoder first iteration Turbocode
+For the results: please read the report. 
+
+### In turbocode:
+* Encoder and decoder for a given convolutional code: rsc_encoder.m, rsc_siso_decoder.m
+* Channel: channel.m
+* Padding code: padding2.m
+* Encoder and decoder for a Turbo code: Turbo_encode.m, Turbo_decode.m 
+
+### In Interleaver:
+* Draft of my work
+* Encoded interleaver found in their paper
+* Supposed inverse iterleaver
 
 ## Contributing
-Juliette FLORIN is the sole contributer to this project
-## Authors and acknowledgment
-Thank you to the professor and to EURECOM and CVUT.
-## License
- ©copyrightFlorin2025allrightsreserved 
 
-## Project status
-In construction
+Juliette FLORIN is the sole contributor to this project.
+
+
+## License
+
+© 2025 Juliette Florin. All rights reserved.

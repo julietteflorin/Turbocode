@@ -1,49 +1,37 @@
-input = randi([0 1],1,256*256);
-[encodedtext, b] = Turbo_encode(input);
-iteration = 50;
-SNR_dB = linspace(-50, 0, 10);
-N= length(SNR_dB);
+% generate random input bits
+inputBits = randi([0 1], 1, 256*256);
 
-figure; hold on;
-for iteration = 1:50:200
-    num_diff = zeros(1,N);
-    for i = 1:N
-        final_output = Turbo_decode(encodedtext, iteration, SNR_dB(i));
-        num_diff(i) = sum(final_output~=b)/numel(b);
-        
+[encodedText, originalBits] = Turbo_encode(inputBits);
+
+% list of decoding iterations and SNR points
+iterations = [1, 2, 3, 6, 18];
+SNR_dB     = [-10 -9 -8 -7 -6 -5 -4 -3 -2 -1 0];%linspace(-10,0, 10);
+
+% pre-allocate BER matrix: rows = SNR points, cols = different iteration counts
+ber = zeros(numel(SNR_dB), numel(iterations));
+
+% open a new figure and hold on for multiple curves
+figure;
+hold on;
+
+% for each number of iterations...
+for ii = 1:numel(iterations)
+    iter = iterations(ii);
+    
+    % for each SNR point...
+    for jj = 1:numel(SNR_dB)
+        % decode and compute bit-error rate
+        decoded = Turbo_decode(encodedText, iter, SNR_dB(jj));
+        ber(jj,ii) = sum(decoded ~= originalBits)/numel(originalBits);
     end
-    plot(SNR_dB, num_diff, '-o', 'LineWidth', 1.5);
+    
+    % plot the BER curve for this iteration count
+    plot(SNR_dB, ber(:,ii), '-o', 'LineWidth', 1.5);
 end
 
-hold off;
-xlabel('SNR (linear scale, plotted log_{10})');
+set(gca,'YScale','log');
+xlabel('SNR (dB)');
 ylabel('Bit Error Rate');
-title('Turbo BER vs. SNR for Various Iteration Counts');
+legend(arrayfun(@(n) sprintf('%d iterations', n), iterations, 'UniformOutput', false), ...
+       'Location','southwest');
 grid on;
-
-
-% 
-% function errCount = testErrors(a, b)
-% % testErrors   Compare deux vecteurs 0/1 et signale chaque erreur.
-% %   [errVec, errCount] = testErrors(a, b)
-% %     a, b      : vecteurs 0/1 de même taille
-% %     errVec    : vecteur binaire (1 = bit différent, 0 = bit identique)
-% %     errCount  : nombre total d’erreurs (sum(errVec))
-% 
-%   % vérification de la taille
-%   if numel(a) ~= numel(b)
-%     error('testErrors : les deux vecteurs doivent avoir la même longueur.');
-%   end
-% 
-%   N       = numel(a);
-%   errVec  = zeros(1, N);
-%   errCount = 0;
-% 
-%   % boucle de comparaison
-%   for i = 1:N
-%     if a(i) ~= b(i)
-%       errVec(i) = 1;
-%       errCount = errCount + 1;
-%     end
-%   end
-% end

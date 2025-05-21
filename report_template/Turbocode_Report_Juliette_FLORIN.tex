@@ -1,0 +1,268 @@
+% !TXS template
+\documentclass{article}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage{siunitx}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{float} 
+\usepackage[colorlinks=true, allcolors=blue]{hyperref}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{csquotes}
+\usepackage[backend=biber,style=numeric]{biblatex}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a4paper]{geometry}
+\usepackage{babel}
+\title{Turbo code implementation}
+\author{Juliette FLORIN}
+\date{2025}
+\addbibresource{biblio.bib}
+\begin{document}
+	\maketitle
+	
+	\tableofcontents
+	\section{Introduction}
+	Turbo codes are a type of error correction code. They were published in 1993 by Claude Berrou. A MATLAB version of a parallel Turbo code encoder and decoder after an AWGN channel and BPSK modulation was computed. The code can be found in the Gitlab \url{https://gitlab.eurecom.fr/florin/turbocode/}.
+	
+	\section{Convolutional code}
+	Turbo codes are composed of two convolutional codes that exchange probabilistic information. The first important step is to encode and decode a working convolutional code.
+	
+	\subsection{Encoder}
+	The implemented convolution generator matrix is defined by, where $D$ is the delay:
+	\[ G(D) = [1, (1 + D^2)/(1 + D + D^2)] \]
+	%add the thing
+	In this implementation there is a systematic bit and a redundancy bit.
+	The systematic bit is just the input bit and the redundancy bit can be computed separately then pairing the redundancy bit to the right systematic bit to compute the final output. It is important to keep in mind that the convolutional code should use the minimum amount of memory. 
+	We can write the coded calculation output with encoding representation:
+	\[ c(D) = G(D)b(D) \]
+	with:
+	\begin{itemize}
+		\item \( c(D)\) is the final code
+		\item \(G(D)\) is the generator matrix
+		\item \(b(D)\) is the input bits
+	\end{itemize}
+	This can be rewritten as to reduce memory:
+	\begin{align}
+		c(D) &= p(D)/q(D)*b(D) \\
+		c(D) &= p(D)v(D), v(D)=b(D)/q(D)\\
+		v(D) &= b(D) - (q(D)-1)v(D)
+	\end{align}
+	The schematics of the algorithm applied to calculate the redundancy bit in the convolutional code associated to the generator matrix can be found below. $c_n$ is the redundancy bit output.
+	
+	\begin{tikzpicture}[auto, >=Latex, node distance=1.5cm and 2cm]
+		%
+		% Input and initial summer
+		\node (bn) {$b_n$};
+		\node[draw, circle, right=of bn, label=above:$-$] (sum0) {$+$};
+		%
+		% Delay line
+		\node[rectangle, draw, right=of sum0]    (d1) {$D$};
+		\node[rectangle, draw, right=of d1]      (d2) {$D$};
+		
+		%
+		% Top‐chain summers (feedback taps)
+		\node[draw,circle, above=of d1]  (sum1) {$+$};
+		
+		%
+		% Bottom‐chain summers (redundancy taps)
+		\node[draw,circle, below=of d2]  (sumb2) {$+$};
+		%
+		% Connections – main forward path
+		\draw[->] (bn)   --                    (sum0);
+		\draw[->] (sum0) -- node[above] {$v(D)$} (d1);
+		\draw[->] (d1)   --  node[above] {$Dv(D)$} (d2);
+		%
+		% Top taps q_i feeding into cascade of adders
+		\draw[->] (d1.north) --  (sum1);
+		%
+		% Cascade top summers to feedback
+		\draw[->] (sum1) -- (sum0.north)  node[midway, above, sloped, fill=white, inner sep=1pt] {$(D^2+D)v(D)$};
+		\draw[->] (d2) -- (sum1) node[midway, above, sloped, fill=white, inner sep=1pt] {$D^2\,v(D)$};
+		%
+		% Bottom taps p_i feeding into cascade of adders
+		\draw[->] (sum0.south) -- (sumb2);
+		\draw[->] (d2.south)   -- (sumb2) node[midway, above, sloped, inner sep=1pt] {$D^2\,v(D)$};
+		% redundancy output
+		\draw[->] (sumb2) -- ++(1cm,0) node[right] {$c_n$};
+		%
+	\end{tikzpicture}
+
+	This scheme allows less memory usage. We only store two variables instead of three to calculate the redundancy bit.
+	
+	Another way to see this code is through figure \ref{fig:evolutiongraphstate} that gives a representation of the given state of the convolutional encoder according to the input and the previous state. It also gives the given output, both the systematic and redundancy bit, related to that input and state. 
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.7\linewidth]{Evolution_graph_state}
+		\caption{Evolution according to the input and the state of the state and the output codeword}
+		\label{fig:evolutiongraphstate}
+	\end{figure}
+	
+	
+	\subsection{Decoder}
+	After being encoded the bits are modulated with BPSK and then sent through an AWGN channel with a given SNR.
+	We employ a rate‐$\tfrac12$, memory‐2 convolutional code, yielding four trellis states:
+	\[
+	\mathcal S=\{\mathtt{00},\;\mathtt{10},\;\mathtt{11},\;\mathtt{01}\}
+	\qquad\longleftrightarrow\qquad
+	s\in\{0,1,2,3\}.
+	\]
+	The scheme of the decoder for one convolutional code is a Forward–Backward Algorithm. It is based on calculating the probability of having an input taking into account a transition term $\gamma$, a forward recursion term $\alpha$, a backward recursion term $\beta$ and prior information. The probability is stored in a forward information measure function. 
+	The two lookup matrices representing respectively the next output according to the input and the previous state (row: \( b\in\{0, 1\} \), columns: \(s=0,\dots,3 \), value: output bit 0 or 1) and the next state according to what was the input and the previous state (row: \( b\in\{0, 1\} \), columns: \( s=0,\dots,3 \), value: \( s=0,\dots,3 \) next step) are:
+	\[
+	C \;=\;
+	\begin{bmatrix}
+		0 & 1 & 1 & 0\\
+		1 & 0 & 0 & 1
+	\end{bmatrix},
+	\qquad
+	S \;=\;
+	\begin{bmatrix}
+		0 & 2 & 3 & 1\\
+		1 & 3 & 2 & 0
+	\end{bmatrix},
+	\]
+	where rows index $u=0,1$ and columns index $s=0,\dots,3$.
+	
+	\subsubsection{From A‐Priori LLR to Branch Probabilities}
+	At time $t$ we have:
+	\begin{itemize}
+		\item received symbols $r_t^{\mathrm{sys}}$, $r_t^{\mathrm{par}}$,
+		\item noise variance $\sigma^2$ depending on the SNR,
+		\item a‐priori LLR
+		\[
+		L_{\rm int}(t)
+		= \ln\frac{P(u_t=1)}{P(u_t=0)}
+		\]
+		\item N is the length of systematic bits
+	\end{itemize}
+	
+	\subsubsection{Transition term}
+	For an AWGN channel with BPSK modulation the transition term is given by:
+	\begin{equation}\label{eq:gamma}
+		\gamma(t,s,u)
+		= P(u_t=u)\;
+		\exp\!\Biggl(\!-\frac{(r_t^{\mathrm{sys}}-(1-2u))^2
+			+ (r_t^{\mathrm{par}}-(1-2\,C(u,s)))^2}
+		{2\sigma^2}\Biggr)
+	\end{equation}
+	
+	\subsubsection{Forward Recursion ($\alpha$) term}
+	Let's first initialize $\alpha$ knowing that the first state of the encoder was 0:
+	\[
+	\alpha(1,s)=
+	\begin{cases}
+		1, & s=0,\\
+		0, & s\neq 0.
+	\end{cases}
+	\]
+	Then for $t=1,\dots,N$, for $s=0,\dots,3$, for $u=0,1$:
+	\[
+	\alpha(t+1,S(u,s))
+	=\sum_{\substack{s=0\ldots3 \\ u\in\{0,1\}}}
+	\alpha(t,s)\,\gamma(t,s,u),
+	\]
+	followed by normalization so that
+	$\sum_{s=0}^3\alpha(t+1,s)=1$.
+	
+	\subsubsection{Backward Recursion ($\beta$) term}
+	Initialize $\beta(N+1,s)=1$ for all $s$. Then for $t=N,\dots,1$, for $s=0,\dots,3$, for $u=0,1$:
+	\[
+	\beta(t,S(u,s))
+	=\sum_{u\in\{0,1\}}\,
+	\beta\bigl(t+1,S(u,s)\bigr)\,\gamma(t,s,u),
+	\]
+	with normalization so that $\sum_{s=0}^3\beta(t,s)=1$.
+	
+	\subsubsection{A-Posteriori LLR and Hard Decision}
+	The a‐posteriori LLR is
+	\[
+	L(u_t)
+	= \ln\frac{P(u_t=1)}{P(u_t=0)}
+	= \ln
+	\frac{\displaystyle\sum_{s=0}^3 \alpha(t,s)\,\gamma(t,s,1)\,
+		\beta\bigl(t+1, S(1,s)\bigr)}
+	{\displaystyle\sum_{s=0}^3 \alpha(t,s)\,\gamma(t,s,0)\,
+		\beta\bigl(t+1, S(0,s)\bigr)}.
+	\]
+	The hard decision is
+	\[
+	\hat u_t = 
+	\begin{cases}
+		1, & L(u_t)>0,\\
+		0, & L(u_t)\le 0.
+	\end{cases}
+	\]
+	Now that we have $u_t$ we know the whole input bits before encoding.
+	
+	\subsection{Testing}
+	To make sure we have the correct encoder and decoder we can test it for the input bits:
+	\[ b = 
+	\begin{cases}
+		[1 1 1 0 0 0 0 0 0]\\
+		[1 1 0 0 0 0 0 0 0]
+	\end{cases} \]
+	The encoder's output: 
+	\[ \begin{cases}
+		\text{Finite number of ones}\\
+		\text{Infinite periodicity}
+	\end{cases}  \]
+	This can be tested and verified.
+	When testing the decoder there are a few mistakes when the string is very short but still very few.
+	
+	\section{Interleaver}
+	In this part we will use a simple interleaver from MATLAB; \texttt{algintrlv}, the reordering of symbols using algebraically derived method by Takeshita–Costello. This interleaver is reversible. Let's note that when looking for an interleaver, there were many options \cite{briffa1999}. The one implemented by Berrou-Glavieux in their first paper was a possibility \cite{turbooriginiauw}. However, it did not seem easy to reverse the interleaver and a simpler interleaver was chosen.
+	
+	\paragraph{Condition on the input} In this interleaver the number of elements in data must be a power of two. Thus padding the input with zeros until achieving a size that is a power of two is mandatory. 
+	
+	\paragraph{The parameters} After padding the interleaver is applied with the parameters:
+	\begin{itemize}
+		\item the length of the input, $num$
+		\item the multiplicative factor, $k = num - 1$
+		\item the cyclic shift, $h=\lceil(num-1)/2\rceil$
+	\end{itemize}
+	This interleaver is bijective and can be inversed.
+	
+	\section{Turbo code}
+	Now that we have an interleaver, an encoder and decoder for convolutional code, we can make a turbo code encoder and decoder. We suppose that the encoded bits are going through an AWGN channel with a given SNR used in the decoder after BPSK modulation where the 0 goes to 1 and the 1 to -1.
+	
+	\subsection{Encoder}
+	The encoder of turbo codes has a scheme illustrated in figure \ref{fig:turboencoder}. The interleaver, convolutional code and padding method used is the one seen previously.
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.7\linewidth]{Turbo_encoder}
+		\caption{Turbo code encoder scheme}
+		\label{fig:turboencoder}
+	\end{figure}
+	
+	\subsection{Decoder}
+	Figure \ref{fig:turbodecoder} is the scheme of the decoder. The loop between both convolutional decoders can be done for multiple iterations so that the convolutional decoders can work with a prior probability given by the previous iteration. For the first iteration the prior is an equiprobability.
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.7\linewidth]{Turbo_decoder}
+		\caption{Turbo code decoder scheme}
+		\label{fig:turbodecoder}
+	\end{figure}
+	
+	\subsection{Results}
+	Now that we have the encoder and decoder of a turbo code. We can see how the number of iterations at a given SNR affects the Bit Error Rate (BER) defined as:\[
+	\mathrm{BER} = \frac{\text{Number of bit errors}}{\text{Total number of bits transmitted}} \,.
+	\]
+	Figure \ref{fig:bervssnrlog} shows the BER on a logarithmic scale for an input of size $256x256$, over 1, 2, 3, 6, and 18 iterations, with SNR ranging from 0 dB down to –10 dB. With just one iteration, the BER is nonzero at every SNR. As the number of iterations increases, the BER steadily decreases: after two iterations, the BER remains nonzero but is reduced by four orders of magnitude compared to one iteration. Starting with three iterations, the BER is zero for SNRs between –4 dB and 0 dB, meaning the decoder recovers every bit correctly. Further increasing the iterations widens the SNR interval over which the BER is null; for 18 iterations, the BER remains zero between –3 dB and 0 dB. This confirms that the turbo‐code encoder and decoder function as intended. Interestingly, when repeating the simulation multiple times, the BER after 18 iterations can sometimes be worse than after six iterations, indicating that turbo‐code performance also depends on the specific input pattern, not solely on the iteration count.
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.7\linewidth]{BER_vs_SNR_log}
+		\caption{BER according to iteration and SNR; missing data points indicate zero BER, input of size $256*256$}
+		\label{fig:bervssnrlog}
+	\end{figure}
+	
+	\section{Conclusion}
+	In this semester project, we saw how a turbo code decoder and encoder work and how to verify that they give correct results. All in all, the interleaver, the size of the input, and the weight of the input are primordial. 
+	
+	\printbibliography
+\end{document}
