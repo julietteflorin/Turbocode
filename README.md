@@ -1,5 +1,5 @@
 ---
-Turbi code, Juliette Florin, feb-june 2025"
+Turbi code, Juliette Florin, feb-june 2025
 ----------------------
 
 # Turbocode
