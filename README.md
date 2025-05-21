@@ -1,9 +1,5 @@
 ---
-
-title: "Turbo code"
-author: "Juliette Florin"
-date: "feb-june 2025"
-output: html\_document
+Turbi code, Juliette Florin, feb-june 2025"
 ----------------------
 
 # Turbocode
