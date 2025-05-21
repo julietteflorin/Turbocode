@@ -15,10 +15,10 @@ For the results: please read the report.
 * Padding code: padding2.m
 * Encoder and decoder for a Turbo code: Turbo_encode.m, Turbo_decode.m 
 
-### In Interleaver:
+### In Interleaver_Berrou_Glavieux:
 * Draft of my work
-* Encoded interleaver found in their paper
-* Supposed inverse iterleaver
+* Encoded interleaver of the Berrou-Glavieux one
+* Supposed inverse iterleaver of the Berrou-Glavieux one
 
 ## Contributing
 
@@ -26,5 +26,4 @@ Juliette FLORIN is the sole contributor to this project.
 
 
 ## License
-
-© 2025 Juliette Florin. All rights reserved.
+©copyrightFlorin2025allrightsreserved 
