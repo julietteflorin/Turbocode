@@ -2,7 +2,7 @@
 Turbo code, Juliette Florin, feb-june 2025
 ----------------------
 
-# Turbocode
+# Turbo code
 
 The goal is to create a Turbo Code encoder and decoder with a parallel implementation, simulate transmission over an AWGN channel using BPSK modulation.
 
