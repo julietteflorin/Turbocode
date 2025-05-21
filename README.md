@@ -25,5 +25,5 @@ For the results: please read the report.
 Juliette FLORIN is the sole contributor to this project.
 
 
-## License
-©copyrightFlorin2025allrightsreserved 
+## Using the codes or the work
+If you use this code please cite me!!
